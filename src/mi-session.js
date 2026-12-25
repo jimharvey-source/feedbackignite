@@ -373,6 +373,19 @@ export function carriedFrom(session) {
   };
 }
 
+/** The signed-in manager's own name, from their account, so no tool has to ask for it. */
+export async function loadManagerName(client, userId) {
+  if (!userId) return '';
+  const { data, error } = await client
+    .schema('app')
+    .from('accounts')
+    .select('full_name')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) console.error("The manager's name could not be read:", error.message);
+  return (data?.full_name || '').trim();
+}
+
 /** Read a person's context so a tool can pre-fill its personal fields. */
 export async function loadPerson(client, personId) {
   if (!personId) return null;

@@ -8,6 +8,7 @@ import {
   createSuiteClient,
   personIdFromUrl,
   loadPerson,
+  loadManagerName,
   saveToolSession,
   parseSharpened,
   findPersonByName,
@@ -69,6 +70,17 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user || null))
     return () => sub.subscription.unsubscribe()
   }, [])
+
+  // The manager's name comes from their account. Keyed on the id, so it fills once and never
+  // comes back over a name the manager has cleared or changed.
+  useEffect(() => {
+    if (!user?.id) return
+    let cancelled = false
+    loadManagerName(supabase, user.id).then(name => {
+      if (!cancelled && name) setManagerName(prev => prev || name)
+    })
+    return () => { cancelled = true }
+  }, [user?.id])
 
   useEffect(() => {
     if (!user) { setPerson(null); return }
