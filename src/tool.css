@@ -1,0 +1,268 @@
+/* The blue look, inside a tool. Loaded AFTER index.css.
+   Source of truth: claude/Design_Pattern_Blue_2026-12-08.md in the Management Ignite project.
+   The tool's own colour takes over from the brand blue: data-tool on the shell sets it.
+   This file, ToolShell.jsx and ToolParts.jsx are identical in all five tools: change one, change all. */
+
+:root {
+  --navy-1: #0B1B33;
+  --navy-2: #13233D;
+  --navy-rule: #2B3C5A;
+  --on-navy: #D3DCEC;
+  --on-navy-label: #8FB3FF;
+  --canvas: #F1F4F9;
+  --rule: #E3E8F0;
+  --field: #CFD8E3;
+  --ink-1: #1A2233;
+  --ink-2: #2D3748;
+  --muted: #4A5568;
+  --danger: #B3261E;
+  --ok: #1E6B45;
+  --font-head: "Work Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-label: Montserrat, "Helvetica Neue", Arial, sans-serif;
+  --font-brand: Oswald, "Arial Narrow", Arial, sans-serif;
+  --font-sans: Lato, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: var(--font-sans);
+  --font-display: var(--font-head);
+}
+
+/* --tool fills with white text. --bright is for marks on navy. --light is for words on navy.
+   --tint is the pale ground, --on-tint the words on it. */
+[data-tool="goal"]     { --tool: #15803D; --tool-dark: #166534; --bright: #22A05A; --light: #86EFAC; --tint: #E7F5EC; --on-tint: #14532D; }
+[data-tool="delegate"] { --tool: #0369A1; --tool-dark: #075985; --bright: #0EA5E9; --light: #7DD3FC; --tint: #E0F2FE; --on-tint: #0C3C5C; }
+[data-tool="feedback"] { --tool: #7C3AED; --tool-dark: #6D28D9; --bright: #A78BFA; --light: #C4B5FD; --tint: #F3EEFF; --on-tint: #4C1D95; }
+[data-tool="coach"]    { --tool: #C2410C; --tool-dark: #9A3412; --bright: #FB923C; --light: #FDBA74; --tint: #FFEDD5; --on-tint: #7C2D12; }
+[data-tool="meeting"]  { --tool: #475569; --tool-dark: #334155; --bright: #94A3B8; --light: #CBD5E1; --tint: #EEF2F6; --on-tint: #1E293B; }
+
+body { font-family: var(--font-sans); font-size: 16px; color: var(--ink-1); background: var(--canvas); }
+
+/* Frame */
+.mi-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.mi-main { min-width: 0; background: var(--canvas); }
+.mi-body { padding: 32px 48px 56px; display: flex; flex-direction: column; gap: 24px; max-width: 1240px; }
+
+/* Sidebar */
+.mi-side { background: var(--navy-1); color: #fff; }
+.mi-side-top { padding: 28px 18px 0; display: flex; align-items: center; justify-content: space-between; }
+.mi-lockup { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.mi-lockup-mark { width: 40px; height: 40px; border-radius: 50%; background: #1D4ED8; color: #fff; display: grid; place-items: center; flex: none; }
+.mi-lockup-text { font-family: var(--font-brand); font-weight: 600; font-size: 19px; line-height: 1.05; text-transform: uppercase; color: #fff; }
+.mi-lockup-text span { display: block; color: var(--on-navy-label); }
+.mi-menu-btn { display: none; }
+.mi-menu { padding: 26px 18px 28px; display: flex; flex-direction: column; gap: 26px; position: sticky; top: 0; }
+.mi-nav, .mi-tools { display: flex; flex-direction: column; gap: 2px; }
+.mi-nav a { color: var(--on-navy); text-decoration: none; padding: 13px 14px; font-family: var(--font-label); font-weight: 700; font-size: 13px; line-height: 18px; letter-spacing: 0.4px; text-transform: uppercase; }
+.mi-nav a:hover, .mi-tools a:hover { background: var(--navy-2); color: #fff; }
+.mi-side-label { margin: 0 0 8px; font-family: var(--font-label); font-weight: 700; font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--on-navy-label); }
+p.mi-side-label { margin-left: 14px; }
+.mi-tools a { color: #fff; text-decoration: none; padding: 11px 14px; font-weight: 700; font-size: 15px; line-height: 22px; border-left: 6px solid var(--bright); }
+.mi-tools a[aria-current="page"] { background: var(--tool); }
+.mi-who { background: var(--navy-2); padding: 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.mi-who .mi-side-label { margin: 0; }
+.mi-email { font-size: 14px; color: #fff; overflow-wrap: anywhere; }
+.mi-plan { font-size: 14px; color: var(--on-navy); }
+.mi-side-btn { min-height: 44px; background: transparent; color: #fff; border: 2px solid var(--on-navy-label); font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.mi-side-btn:hover { border-color: #fff; }
+.mi-side-btn.solid { background: var(--tool); border-color: var(--tool); }
+
+/* Band */
+.mi-band { background: var(--tool); color: #fff; padding: 36px 48px 40px; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.mi-band-tag { display: inline-block; background: #fff; color: var(--tool); font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; padding: 4px 10px; }
+.mi-band h1 { font-family: var(--font-brand); font-weight: 600; font-size: 46px; line-height: 1.05; text-transform: uppercase; color: #fff; margin: 16px 0 0; }
+.mi-band p { font-size: 19px; line-height: 1.6; color: #fff; margin: 12px 0 0; max-width: 640px; }
+.mi-band-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.mi-band-btn { min-height: 46px; padding: 0 16px; background: transparent; color: #fff; border: 2px solid #fff; font-family: var(--font-label); font-weight: 700; font-size: 13px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; }
+.mi-band-btn:hover { background: #fff; color: var(--tool); }
+
+/* Panels and numbered steps */
+.mi-panel { background: #fff; padding: 30px; }
+.mi-step-head { display: flex; align-items: baseline; gap: 14px; margin: 0 0 22px; }
+.mi-step-n { font-family: var(--font-head); font-weight: 800; font-size: 34px; line-height: 1; color: var(--tool); }
+.mi-h2 { font-family: var(--font-head); font-weight: 800; font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; color: var(--ink-1); margin: 0; }
+.mi-h3 { font-family: var(--font-head); font-weight: 700; font-size: 18px; line-height: 1.3; color: var(--ink-1); margin: 0; }
+.mi-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.mi-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.mi-stack { display: flex; flex-direction: column; gap: 18px; }
+.mi-text { font-size: 16px; line-height: 1.6; color: var(--ink-2); margin: 0; }
+.mi-small { font-size: 14px; line-height: 1.55; color: var(--muted); margin: 0; }
+.mi-link { background: none; border: 0; padding: 0; font: inherit; color: var(--tool); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+/* Labels and fields */
+.mi-label { display: block; font-family: var(--font-label); font-weight: 700; font-size: 12px; line-height: 1.4; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; padding: 0; }
+.mi-label.tool { color: var(--tool); }
+.mi-req { color: var(--danger); }
+.mi-field input, .mi-field textarea, .mi-input { width: 100%; min-height: 48px; padding: 11px 14px; border: 2px solid var(--field); border-radius: 0; background: #fff; color: var(--ink-1); font-family: var(--font-sans); font-size: 16px; line-height: 1.6; box-shadow: none; }
+.mi-field textarea, textarea.mi-input { min-height: 104px; resize: vertical; }
+.mi-shell input:focus, .mi-shell textarea:focus { border-color: var(--tool) !important; box-shadow: none !important; outline: none; }
+.mi-shell input::placeholder, .mi-shell textarea::placeholder { color: #5A6578; font-weight: 400; opacity: 1; }
+.mi-choices { border: 0; margin: 0; padding: 0; min-width: 0; }
+.mi-choices > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mi-choice { min-height: 48px; padding: 0 6px; background: #fff; color: var(--ink-1); border: 2px solid var(--field); font-family: var(--font-label); font-weight: 700; font-size: 13px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; }
+.mi-choice:hover { border-color: var(--tool); }
+.mi-choice[aria-pressed="true"] { background: var(--tool); border-color: var(--tool); color: #fff; }
+.mi-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ink-2); cursor: pointer; }
+.mi-check input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tool); }
+
+.mi-hint { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0 0 10px; }
+select.mi-input { padding-right: 10px; }
+
+/* Choices that are sentences or cards */
+.mi-choices.wide > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); align-items: stretch; }
+.mi-choices.wide .mi-choice, .level-pick .mi-choice { text-align: left; padding: 10px 14px; text-transform: none; letter-spacing: 0; font-size: 14px; line-height: 1.4; }
+.mi-choice strong { display: block; font-size: 15px; font-weight: 700; }
+.mi-choice span { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 15px; line-height: 1.45; margin-top: 4px; }
+.level-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+
+/* Rows to tick or review */
+.mi-line { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--rule); padding: 12px 14px; margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--ink-2); cursor: pointer; }
+.mi-line input { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 1px; accent-color: var(--tool); }
+.mi-line strong { display: block; color: var(--ink-1); }
+.mi-line span span { display: block; }
+.mi-late { color: var(--danger); font-weight: 700; }
+.mi-record { border: 1px solid var(--rule); border-left: 6px solid var(--tool); padding: 14px 16px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+/* Buttons */
+.mi-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 18px; background: var(--tool); color: #fff; border: 2px solid var(--tool); font-family: var(--font-label); font-weight: 700; font-size: 13px; line-height: 1.3; letter-spacing: 0.4px; text-transform: uppercase; text-align: center; text-decoration: none; cursor: pointer; }
+.mi-btn:hover:not(:disabled) { background: var(--tool-dark); border-color: var(--tool-dark); }
+.mi-btn.ghost { background: #fff; color: var(--tool); }
+.mi-btn.ghost:hover:not(:disabled) { background: var(--tint); color: var(--tool-dark); border-color: var(--tool-dark); }
+.mi-btn.main { min-height: 56px; padding: 8px 30px; font-size: 15px; }
+.mi-btn.done, .mi-btn.done:disabled { background: #E8F4EC; border-color: var(--ok); color: var(--ok); opacity: 1; cursor: default; }
+.mi-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+.mi-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mi-shell button:focus-visible, .mi-shell a:focus-visible, .mi-shell [role="dialog"] button:focus-visible { outline: 3px solid var(--tool); outline-offset: 2px; }
+.mi-side button:focus-visible, .mi-side a:focus-visible, .mi-band button:focus-visible, .mi-navy button:focus-visible, .mi-private button:focus-visible { outline-color: #fff; }
+
+/* What the record carried in, and other pale panels */
+.mi-tint { background: var(--tint); color: var(--on-tint); padding: 16px 18px; }
+.mi-tint .mi-label, .mi-tint .mi-text, .mi-tint .mi-small, .mi-tint a { color: var(--on-tint); }
+.mi-tint dl { margin: 0; }
+.mi-tint a.mi-label { display: inline-block; padding: 6px 0; }
+.mi-tint dt { font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; margin-top: 12px; }
+.mi-tint dd { margin: 2px 0 0; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+
+/* A question to the manager: an outline, not a fill */
+.mi-ask { background: #fff; border: 3px solid var(--tool); padding: 27px; }
+.mi-alert { background: #FFF3E0; color: var(--ink-1); border-left: 8px solid #8A5300; padding: 12px 16px; font-size: 15px; line-height: 1.5; margin: 0; }
+.mi-error { color: var(--danger); font-size: 15px; font-weight: 700; line-height: 1.5; margin: 0; }
+
+/* The result, on navy */
+.mi-navy { background: var(--navy-1); color: #fff; padding: 32px; }
+.mi-navy .mi-label, .mi-private .mi-label { color: var(--light); }
+.mi-navy .mi-text, .mi-private .mi-text { color: var(--on-navy); }
+.mi-level { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; font-family: var(--font-head); font-weight: 700; font-size: 24px; line-height: 1.25; color: #fff; margin: 12px 0 0; }
+.mi-level strong { font-weight: 800; font-size: 64px; line-height: 1; letter-spacing: -0.02em; }
+.mi-big { font-family: var(--font-head); font-weight: 800; font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; color: #fff; margin: 10px 0 0; }
+.mi-lead { font-family: var(--font-head); font-weight: 700; font-size: 24px; line-height: 1.4; color: #fff; margin: 10px 0 0; max-width: 860px; }
+.mi-inset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 24px; }
+.mi-inset > div { background: var(--navy-2); padding: 18px 20px; }
+.mi-inset .mi-h3 { color: #fff; }
+.mi-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; margin-top: 26px; }
+.mi-scale span { background: var(--navy-2); color: #B9C6DD; text-align: center; padding: 13px 0; font-family: var(--font-label); font-weight: 700; font-size: 15px; line-height: 20px; }
+.mi-scale span.on { background: var(--bright); color: var(--navy-1); outline: 3px solid #fff; }
+.mi-scale-ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: #B9C6DD; }
+.mi-btn.on-navy { background: transparent; color: #fff; border-color: #fff; }
+.mi-btn.on-navy:hover:not(:disabled) { background: #fff; color: var(--navy-1); border-color: #fff; }
+
+/* The two outputs, set apart by ground */
+.mi-send { background: #fff; border-top: 8px solid var(--tool); padding: 28px 30px 30px; }
+.mi-private { background: var(--navy-2); color: #fff; border-top: 8px solid var(--navy-1); padding: 28px 30px 30px; }
+.mi-send .mi-label { color: var(--tool); }
+.mi-private .mi-h2, .mi-private .mi-h3 { color: #fff; }
+.mi-out { display: block; width: 100%; height: 560px; min-height: 240px; margin: 16px 0 18px; padding: 14px 16px; resize: vertical; font-family: var(--font-sans); font-size: 17px; line-height: 1.7; color: var(--ink-2); background: #fff; border: 2px solid var(--rule); border-radius: 0; }
+.mi-private .mi-out { font-size: 16px; color: var(--on-navy); background: var(--navy-2); border-color: var(--navy-rule); }
+.mi-shell .mi-private .mi-out:focus { border-color: var(--light) !important; }
+.mi-cadence { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--navy-rule); }
+
+.mi-guide { margin-top: 16px; }
+.mi-guide > div + div { margin-top: 18px; }
+.mi-guide .mi-h3 { font-size: 17px; }
+.mi-guide .mi-text { margin-top: 4px; white-space: pre-line; }
+.mi-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.mi-saved { font-size: 16px; font-weight: 700; color: var(--ok); margin: 0; }
+
+/* Meeting: before and after */
+.mi-stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mi-stage { min-height: 76px; padding: 12px 20px; display: flex; align-items: center; gap: 16px; text-align: left; background: #fff; color: var(--ink-1); border: 2px solid var(--field); cursor: pointer; font-family: var(--font-sans); font-size: 15px; }
+.mi-stage strong { display: block; font-family: var(--font-label); font-size: 14px; letter-spacing: 0.4px; text-transform: uppercase; }
+.mi-stage[aria-pressed="true"] { background: var(--tool); border-color: var(--tool); color: #fff; }
+.mi-stage .mi-step-n { color: inherit; }
+
+/* The next step on the record: in the next tool's colour (set data-tool on this element) */
+.mi-next { background: #fff; border-left: 8px solid var(--tool); padding: 24px 30px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+/* Tags */
+.mi-tag { display: inline-block; background: var(--tool); color: #fff; font-family: var(--font-label); font-weight: 700; font-size: 11px; line-height: 1.4; letter-spacing: 0.4px; text-transform: uppercase; padding: 4px 10px; }
+
+/* Dialogs */
+.mi-veil { position: fixed; inset: 0; z-index: 1000; background: rgba(11,27,51,0.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.mi-dialog { background: #fff; border-top: 8px solid var(--tool); width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; padding: 32px; }
+.mi-dialog .mi-text { margin: 12px 0 24px; }
+.mi-veil.side { justify-content: flex-end; align-items: stretch; padding: 0; }
+.mi-drawer { background: #fff; width: 100%; max-width: 460px; overflow-y: auto; padding: 28px 24px; }
+.mi-close { min-width: 44px; min-height: 44px; background: none; border: 0; font-size: 26px; line-height: 1; color: var(--ink-1); cursor: pointer; }
+.mi-item { border: 1px solid var(--rule); border-left: 6px solid var(--tool); padding: 14px 16px; margin-bottom: 12px; }
+
+/* SignInModal.jsx and MethodLink.jsx carry their own inline styles and are shared by every tool,
+   so their corners, type and buttons are set from here. */
+[aria-labelledby="signin-title"], [aria-labelledby="signin-title"] input, [aria-labelledby="signin-title"] button { border-radius: 0 !important; }
+[aria-labelledby="signin-title"] { border-top: 8px solid var(--tool); }
+[aria-labelledby="signin-title"] h2 { font-family: var(--font-head) !important; font-weight: 800 !important; font-size: 24px !important; }
+[aria-labelledby="signin-title"] input { border: 2px solid var(--field) !important; min-height: 48px !important; }
+[aria-labelledby="signin-title"] button[type="submit"] { background: var(--tool) !important; min-height: 56px !important; font-family: var(--font-label) !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: 0.4px; }
+[aria-labelledby="signin-title"] button[type="button"] { min-height: 44px !important; font-size: 14px !important; }
+[aria-label="The method behind this tool"] > div { border-radius: 0 !important; border-top: 8px solid var(--tool); }
+
+.mi-foot { border-top: 1px solid var(--field); padding-top: 20px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.mi-foot p { margin: 0; }
+.mi-foot a { color: var(--tool); text-underline-offset: 4px; }
+
+@media (min-width: 901px) {
+  .mi-side-top { height: 80px; position: sticky; top: 0; z-index: 1; background: var(--navy-1); }
+  .mi-menu { top: 80px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .mi-tint dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+}
+@media (max-width: 1100px) {
+  .mi-body { padding: 28px 28px 48px; }
+  .mi-band { padding: 32px 28px 36px; }
+  .mi-two.outputs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .mi-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .mi-side-top { padding: 14px 16px; }
+  .mi-lockup-mark { width: 34px; height: 34px; }
+  .mi-lockup-text { font-size: 16px; }
+  .mi-menu-btn { display: block; min-height: 44px; padding: 0 16px; background: transparent; color: #fff; border: 2px solid var(--on-navy-label); font-family: var(--font-label); font-weight: 700; font-size: 12px; letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer; }
+  .mi-menu { display: none; position: static; padding: 8px 16px 20px; }
+  .mi-menu.open { display: flex; }
+}
+@media (max-width: 640px) {
+  .mi-body { padding: 16px 12px 40px; gap: 16px; }
+  .mi-band { padding: 24px 16px 28px; }
+  .mi-band h1 { font-size: 34px; }
+  .mi-band p { font-size: 17px; }
+  .mi-panel, .mi-navy, .mi-send, .mi-private, .mi-next, .mi-dialog { padding: 22px 16px; }
+  .mi-ask { padding: 19px 13px; }
+  .mi-two, .mi-three { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .mi-choice { font-size: 12px; letter-spacing: 0.2px; }
+  .mi-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mi-level strong { font-size: 48px; }
+  .mi-level { font-size: 20px; }
+  .mi-big { font-size: 34px; }
+  .mi-lead { font-size: 20px; }
+  .mi-stage { padding: 10px 12px; gap: 10px; }
+  .mi-out { height: 440px; }
+  .mi-next .mi-row, .mi-next .mi-btn, .mi-btn.main { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mi-btn, .mi-choice, .mi-band-btn { transition: background 0.15s, border-color 0.15s, color 0.15s; }
+}
+
+/* Meeting: reviewing actions at the close */
+.mi-outcomes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mi-date { width: auto; }
+.mi-tag.ok { background: var(--ok); }
+.mi-date { min-width: 170px; }
+
+/* An output on its own row, such as the goal template, is a short one */
+.mi-stack > .mi-send > .mi-out, .mi-stack > .mi-private > .mi-out { height: 320px; }
+@media (max-width: 640px) { .mi-outcomes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

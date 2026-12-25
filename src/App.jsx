@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import MethodLink from './MethodLink.jsx';
+import ToolShell from './ToolShell.jsx'
+import {
+  LEVELS, StepHead, TextField, ToggleGroup, CarriedPanel, Reading, SharpenPanel,
+  NextOnRecord, AddedNote, ResultBar, ToolFoot,
+} from './ToolParts.jsx'
 import {
   createSuiteClient,
   personIdFromUrl,
@@ -8,109 +12,17 @@ import {
   parseSharpened,
   findPersonByName,
   createPerson,
-  personRecordUrl,
   splitName,
   openNextTool,
   sourceSessionIdFromUrl,
   loadSourceSession,
   carriedFrom,
-  fromLine,
 } from './mi-session.js'
 
 const supabase = createSuiteClient({
   url: 'https://fdiitxhgfytvlbtokbok.supabase.co',
   anonKey: 'sb_publishable_JQMFDaTz5g-2ZlitosUTeA_C9B48-Lc',
 })
-
-// Where to send a manager who wants to turn this into coaching.
-const COACH_URL = 'https://coach.management-ignition.com'
-
-const CopyIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
-  </svg>
-)
-
-const CheckIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12"/>
-  </svg>
-)
-
-const AlertIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <line x1="12" y1="8" x2="12" y2="12"/>
-    <line x1="12" y1="16" x2="12.01" y2="16"/>
-  </svg>
-)
-
-const MailIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-    <polyline points="22,6 12,13 2,6"/>
-  </svg>
-)
-
-const ShareIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
-    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-  </svg>
-)
-
-const DownloadIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-    <polyline points="7 10 12 15 17 10"/>
-    <line x1="12" y1="15" x2="12" y2="3"/>
-  </svg>
-)
-
-const SLIDER_LABELS = ['Very low', 'Low', 'Medium', 'High', 'Very high']
-
-// Low, Medium, High: the scale every tool in the suite now shares.
-function LevelInput({ label, hint, value, onChange }) {
-  return (
-    <div className="slider-field">
-      <span className="field-label">{label}</span>
-      <p className="field-hint">{hint}</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-        {['Low', 'Medium', 'High'].map(level => (
-          <button
-            key={level}
-            type="button"
-            className={`tone-btn${value === level ? ' selected' : ''}`}
-            aria-pressed={value === level}
-            onClick={() => onChange(level)}
-          >
-            <span className="tone-label">{level}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function SliderInput({ label, hint, value, onChange }) {
-  return (
-    <div className="slider-field">
-      <div className="slider-header">
-        <span className="field-label">{label}</span>
-        <span className="slider-value">{SLIDER_LABELS[value - 1]}</span>
-      </div>
-      <p className="field-hint">{hint}</p>
-      <input
-        type="range" min="1" max="5" value={value}
-        onChange={e => onChange(Number(e.target.value))}
-        className="slider"
-      />
-      <div className="slider-ticks"><span>Very low</span><span>Very high</span></div>
-    </div>
-  )
-}
 
 export default function App() {
   const [managerName, setManagerName] = useState('')
@@ -127,7 +39,6 @@ export default function App() {
   const [output, setOutput] = useState('')
   const [guide, setGuide] = useState('')
   const [cadence, setCadence] = useState('')
-  const [activeTab, setActiveTab] = useState('feedback')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -224,7 +135,6 @@ export default function App() {
     setOutput('')
     setGuide('')
     setCadence('')
-    setActiveTab('feedback')
     setSaveState('idle')
     setAddedPerson(null)
     setSavedSession(null)
@@ -460,299 +370,156 @@ export default function App() {
     }
   }
 
+  const onTeam = person || teamMatch
+  const canSave = Boolean(user && splitName(names.recipientName))
+  const shortName = onTeam?.first_name || names.recipientName.split(' ')[0] || 'them'
+  const hasGap = /\[[^\]]+\]/.test(sharpenedNotes)
+
   return (
-    <div className="app-shell">
-      <div className="tool-line" />
-      <header className="page-header">
-        <div className="header-inner">
-          <a href="/" className="brand">
-            <img src="/mi-mark.svg" alt="" width="26" height="26" className="brand-mark" />
-            <span className="brand-name">Feedback Ignite</span>
-            <span className="pill">Beta</span>
-          </a>
-          <div className="header-actions">
-            <a href="https://app.management-ignition.com/" className="header-back">Back to dashboard</a>
-            <MethodLink slug="feedback" className="header-back" style={{ background: "none", border: "none", fontFamily: "inherit", cursor: "pointer" }} />
-            {user && <span className="header-user">{user.email}</span>}
+    <ToolShell
+      tool="feedback"
+      tag="People · the third P"
+      line="Turn rough notes into feedback they can act on. In your words, with nothing added."
+      methodSlug="feedback"
+      user={user}
+    >
+      {carryError && <p className="mi-alert" role="alert">{carryError}</p>}
+
+      <section className="mi-panel">
+        <StepHead n="1">Who this is for</StepHead>
+        <div className="mi-stack">
+          <CarriedPanel carried={carried} firstName={person?.first_name} />
+          {person && (
+            <Reading
+              label={`From ${person.first_name}'s record`}
+              lines={[
+                'This will be written from what you already know about them, and saved to their record.',
+                person.strengths && `Where they are strong: ${person.strengths}`,
+                person.development_focus && `The next step up: ${person.development_focus}`,
+              ]}
+            />
+          )}
+          <div className="mi-two">
+            <TextField label="Manager name" value={managerName} onChange={v => { setManagerName(v); setError('') }} placeholder="Your name" required />
+            <TextField label="Recipient name" value={recipientName} onChange={v => { setRecipientName(v); setError('') }} placeholder="Their name" required />
           </div>
         </div>
-      </header>
+      </section>
 
-      <main className="main-content">
-        <div className="content-inner">
+      <section className="mi-panel">
+        <StepHead n="2">Your feedback notes</StepHead>
+        <TextField
+          label="What do you want to say?"
+          hint="Describe what happened, in what context, and what you want this person to develop. The more specific you are, the more useful the output."
+          value={inputText}
+          onChange={v => { setInputText(v); setError(''); setNotesAccepted(false) }}
+          placeholder="e.g. Sarah presented the Q3 numbers to the leadership team last Thursday. She had clearly done the analysis but when challenged by the CEO on the assumptions, she became flustered and couldn't defend her methodology. She needs to be able to hold her ground under pressure and come with stronger narrative, not just numbers."
+          multiline required rows={7}
+        />
+      </section>
 
-          <div className="hero">
-            <h1>Turn raw notes into<br />feedback that sticks.</h1>
-            <p>Clear, motivating development feedback, structured around 30 years of leadership research.</p>
+      <section className="mi-panel">
+        <StepHead n="3">About {names.recipientName || 'this person'}, and your style</StepHead>
+        <div className="mi-stack" style={{ gap: 24 }}>
+          <div className="mi-two">
+            <ToggleGroup label="Skill level" hint="How capable are they at this type of task or responsibility?" value={skill} onChange={setSkill} options={LEVELS} />
+            <ToggleGroup label="Confidence level" hint="How confident are they in their own ability right now?" value={confidence} onChange={setConfidence} options={LEVELS} />
           </div>
-
-          {person && (
-            <div className="card">
-              <div className="card-title" style={{ marginBottom: 6 }}>
-                Feedback for {[person.first_name, person.last_name].filter(Boolean).join(' ')}
-              </div>
-              <p className="field-hint" style={{ marginBottom: person.strengths || person.development_focus ? 10 : 0 }}>
-                This will be written from what you already know about them, and saved to their record.
-              </p>
-              {person.strengths && (
-                <p className="field-hint" style={{ margin: '0 0 6px' }}>
-                  <strong>Where they are strong:</strong> {person.strengths}
-                </p>
-              )}
-              {person.development_focus && (
-                <p className="field-hint" style={{ margin: 0 }}>
-                  <strong>The next step up:</strong> {person.development_focus}
-                </p>
-              )}
-            </div>
-          )}
-
-          {carryError && <p className="error-msg" role="alert">{carryError}</p>}
-          {carried && (
-            <div className="card">
-              <div className="card-title" style={{ marginBottom: 6 }}>
-                {carried.from.person_id
-                  ? <a href={personRecordUrl(carried.from.person_id)}>{fromLine(carried.from, person?.first_name)}</a>
-                  : fromLine(carried.from, person?.first_name)}
-              </div>
-              {carried.items.map(([k, v]) => (
-                <p key={k} className="field-hint" style={{ margin: '0 0 6px', whiteSpace: 'pre-wrap' }}>
-                  <strong>{k}:</strong> {v}
-                </p>
-              ))}
-            </div>
-          )}
-
-          <div className="card card-main">
-            <div className="card-title">Who this is for</div>
-            <div className="name-fields">
-              <div className="name-field">
-                <label className="field-label" htmlFor="manager-name">Manager name</label>
-                <input
-                  id="manager-name"
-                  type="text"
-                  className="text-input"
-                  value={managerName}
-                  onChange={e => { setManagerName(e.target.value); setError('') }}
-                  placeholder="Your name"
-                  autoComplete="name"
-                />
-              </div>
-              <div className="name-field">
-                <label className="field-label" htmlFor="recipient-name">Recipient name</label>
-                <input
-                  id="recipient-name"
-                  type="text"
-                  className="text-input"
-                  value={recipientName}
-                  onChange={e => { setRecipientName(e.target.value); setError('') }}
-                  placeholder="Their name"
-                />
-              </div>
-            </div>
-
-            <div className="divider" />
-
-            <div className="card-title">Your feedback notes</div>
-            <label className="field-label" htmlFor="input-notes">What do you want to say?</label>
-            <p className="field-hint">Describe what happened, in what context, and what you want this person to develop. The more specific you are, the more useful the output.</p>
-            <textarea
-              id="input-notes"
-              value={inputText}
-              onChange={e => { setInputText(e.target.value); setError(''); setNotesAccepted(false) }}
-              placeholder="e.g. Sarah presented the Q3 numbers to the leadership team last Thursday. She had clearly done the analysis but when challenged by the CEO on the assumptions, she became flustered and couldn't defend her methodology. She needs to be able to hold her ground under pressure and come with stronger narrative, not just numbers."
-              rows={7}
-            />
-
-            <div className="divider" />
-
-            <div className="card-title">About {names.recipientName || 'this person'}</div>
-            <LevelInput
-              label="Skill level"
-              hint="How capable are they at this type of task or responsibility?"
-              value={skill}
-              onChange={setSkill}
-            />
-            <LevelInput
-              label="Confidence level"
-              hint="How confident are they in their own ability right now?"
-              value={confidence}
-              onChange={setConfidence}
-            />
-
-            <div className="divider" />
-
-            <div className="card-title">Feedback style</div>
-            <div className="tone-group">
-              <button className={`tone-btn${tone === 'Empathetic' ? ' selected' : ''}`} onClick={() => setTone('Empathetic')} type="button">
-                <span className="tone-label">Empathetic</span>
-                <span className="tone-desc">Warm and supportive, still direct and clear</span>
-              </button>
-              <button className={`tone-btn${tone === 'Direct' ? ' selected' : ''}`} onClick={() => setTone('Direct')} type="button">
-                <span className="tone-label">Direct</span>
-                <span className="tone-desc">Concise and professional, respectful but unambiguous</span>
-              </button>
-            </div>
-
-            {error && <div className="error-msg"><AlertIcon /> {error}</div>}
-
-            <button className="generate-btn" onClick={handleGenerate} disabled={loading} type="button">
-              {loading
-                ? <><span className="spinner" />Generating...</>
-                : 'Generate feedback'
-              }
+          <ToggleGroup label="Feedback style" value={tone} onChange={setTone} wide
+            options={[
+              { value: 'Empathetic', label: 'Empathetic', desc: 'Warm and supportive, still direct and clear' },
+              { value: 'Direct', label: 'Direct', desc: 'Concise and professional, respectful but unambiguous' },
+            ]} />
+          {error && !output && <p className="mi-error" role="alert">{error}</p>}
+          <div>
+            <button className="mi-btn main" onClick={handleGenerate} disabled={loading} type="button">
+              {loading ? 'Generating...' : 'Generate feedback'}
             </button>
           </div>
+        </div>
+      </section>
 
-          {notesCheck && !notesAccepted && (
-            <div className="card notice-warn">
-              <div className="card-title" style={{ marginBottom: 4 }}>Your notes need sharpening</div>
-              <p className="field-hint" style={{ margin: '0 0 12px' }}>{notesCheck.reason}</p>
+      {notesCheck && !notesAccepted && (
+        <SharpenPanel title="Your notes need sharpening" reason={notesCheck.reason}
+          label="Your words, tightened. Anything in square brackets is a gap only you can fill."
+          value={sharpenedNotes} onChange={setSharpenedNotes} rows={6}
+          useLabel={hasGap ? 'Answer the bracketed questions first' : 'Use this'} useDisabled={hasGap}
+          onUse={() => { setNotesAccepted(true); setInputText(sharpenedNotes); setNotesCheck(null); runGenerate(sharpenedNotes) }}
+          keepLabel="Keep what I wrote"
+          onKeep={() => { setNotesAccepted(true); setNotesCheck(null); runGenerate(inputText.trim()) }}>
+          <p className="mi-small" style={{ marginTop: 16 }}>
+            Feedback about a trait is hard to act on. Feedback about a moment is not. This is
+            the difference between someone knowing you are unhappy and someone knowing what to
+            do on Monday.
+          </p>
+        </SharpenPanel>
+      )}
 
-              <label className="field-label" htmlFor="sharpened-notes">Your words, tightened. Anything in square brackets is a gap only you can fill.</label>
-              <textarea
-                id="sharpened-notes"
-                value={sharpenedNotes}
-                onChange={e => setSharpenedNotes(e.target.value)}
-                rows={6}
-              />
+      {output && (
+        <div ref={outputRef} className="mi-stack" style={{ gap: 24 }}>
+          <h2 className="mi-h2" style={{ fontSize: 32 }}>Your feedback, reframed</h2>
 
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-                <button
-                  className="copy-btn btn-lg btn-primary"
-                  type="button"
-                  disabled={/\[[^\]]+\]/.test(sharpenedNotes)}
-                  onClick={() => { setNotesAccepted(true); setInputText(sharpenedNotes); setNotesCheck(null); runGenerate(sharpenedNotes) }}
-                >
-                  {/\[[^\]]+\]/.test(sharpenedNotes) ? 'Answer the bracketed questions first' : 'Use this'}
-                </button>
-                <button
-                  className="copy-btn btn-lg"
-                  type="button"
-                  onClick={() => { setNotesAccepted(true); setNotesCheck(null); runGenerate(inputText.trim()) }}
-                >
-                  Keep what I wrote
+          <div className={guide || cadence ? 'mi-two outputs' : undefined}>
+            <section className="mi-send">
+              <p className="mi-label" style={{ margin: 0 }}>For {shortName} · ready to send</p>
+              <h3 className="mi-h2" style={{ marginTop: 8 }}>Feedback note</h3>
+              <textarea className="mi-out" aria-label="Feedback note" value={output} onChange={e => setOutput(e.target.value)} />
+              <div className="mi-row">
+                <button className="mi-btn" onClick={handleCopy} type="button">{copied ? 'Copied' : 'Copy'}</button>
+                <button className="mi-btn ghost" onClick={handleMail} type="button">Email</button>
+                <button className="mi-btn ghost" onClick={handleShare} type="button">Share</button>
+                <button className="mi-btn ghost" onClick={() => handleDownloadPdf('recipient')} disabled={!!downloadingPdf} type="button">
+                  {downloadingPdf === 'recipient' ? 'Preparing…' : `PDF for ${names.recipientName.split(' ')[0] || 'them'}`}
                 </button>
               </div>
+            </section>
 
-              <p className="field-hint" style={{ margin: '12px 0 0' }}>
-                Feedback about a trait is hard to act on. Feedback about a moment is not. This is
-                the difference between someone knowing you are unhappy and someone knowing what to
-                do on Monday.
-              </p>
-            </div>
-          )}
-
-          {output && (
-            <div className="output-section" ref={outputRef}>
-              <div className="card">
-                <div className="tab-bar">
-                  <button className={`tab-btn${activeTab === 'feedback' ? ' active' : ''}`} onClick={() => setActiveTab('feedback')} type="button">Feedback</button>
-                  {guide && <button className={`tab-btn${activeTab === 'guide' ? ' active' : ''}`} onClick={() => setActiveTab('guide')} type="button">Conversation guide</button>}
-                </div>
-
-                {activeTab === 'feedback' && (
-                  <div className="tab-content">
-                    <div className="output-header">
-                      <div className="card-title" style={{ marginBottom: 0 }}>Your feedback, reframed</div>
-                      <div className="action-btns">
-                        <button className={`copy-btn${copied ? ' copied' : ''}`} onClick={handleCopy} type="button">
-                          {copied ? <><CheckIcon /> Copied</> : <><CopyIcon /> Copy</>}
-                        </button>
-                        <button className="copy-btn" onClick={handleMail} type="button">
-                          <MailIcon /> Email
-                        </button>
-                        <button className="copy-btn" onClick={handleShare} type="button">
-                          <ShareIcon /> Share
-                        </button>
-                        <button className="copy-btn" onClick={() => handleDownloadPdf('recipient')} disabled={!!downloadingPdf} type="button">
-                          <DownloadIcon /> {downloadingPdf === 'recipient' ? 'Preparing…' : `PDF for ${names.recipientName.split(' ')[0] || 'them'}`}
-                        </button>
-                        <button className="copy-btn" onClick={() => handleDownloadPdf('manager')} disabled={!!downloadingPdf} type="button">
-                          <DownloadIcon /> {downloadingPdf === 'manager' ? 'Preparing…' : "Manager's pack"}
-                        </button>
-                        <a className="copy-btn" href="https://app.management-ignition.com/" style={{ textDecoration: 'none' }}>
-                          Back to dashboard
-                        </a>
-                        {user && splitName(names.recipientName) && (
-                          <button
-                            className={`copy-btn${saveState === 'saved' ? ' copied' : ''}`}
-                            onClick={handleSaveToPerson}
-                            disabled={saveState !== 'idle'}
-                            type="button"
-                          >
-                            {saveState === 'saved'
-                              ? <><CheckIcon /> Saved to {(person || teamMatch).first_name}</>
-                              : saveState === 'saving' ? 'Saving…'
-                              : (person || teamMatch) ? `Save to ${(person || teamMatch).first_name}'s record`
-                              : `Add ${splitName(names.recipientName).first_name} to your team and save`}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    {addedPerson && saveState === 'saved' && (
-                      <p className="field-hint" style={{ margin: '0 0 12px' }}>
-                        {addedPerson.first_name} is now on your team.{' '}
-                        <a href={personRecordUrl(addedPerson.id)}>Open {addedPerson.first_name}&rsquo;s record</a>{' '}
-                        to add their role and what they respond to. Every tool reads it.
-                      </p>
-                    )}
-                    <textarea className="output-area" value={output} onChange={e => setOutput(e.target.value)} rows={14} />
-
-                    {user && splitName(names.recipientName) && (
-                      <div className="coach-handoff">
-                        <p className="field-hint" style={{ margin: '0 0 8px' }}>
-                          The development point in this feedback is the thing worth coaching. Take it
-                          straight into a conversation with {splitName(names.recipientName).first_name}, with the context carried across.
-                        </p>
-                        <button className="copy-btn btn-lg" onClick={handleTakeToCoaching} disabled={handOverState !== 'idle' || saveState === 'saving'} type="button">
-                          {handOverState === 'idle' ? 'Take this to coaching' : 'Saving…'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {activeTab === 'guide' && guide && (
-                  <div className="tab-content">
-                    <div className="output-header">
-                      <div className="card-title" style={{ marginBottom: 0 }}>How to have this conversation</div>
-                      <div className="action-btns">
-                        <button className={`copy-btn${guideCopied ? ' copied' : ''}`} onClick={handleGuideCopy} type="button">
-                          {guideCopied ? <><CheckIcon /> Copied</> : <><CopyIcon /> Copy</>}
-                        </button>
-                        <button className="copy-btn" onClick={handleGuideShare} type="button">
-                          <ShareIcon /> Share
-                        </button>
-                      </div>
-                    </div>
+            {(guide || cadence) && (
+              <section className="mi-private">
+                <p className="mi-label" style={{ margin: 0 }}>For you · private</p>
+                <h3 className="mi-h2" style={{ marginTop: 8 }}>How to have this conversation</h3>
+                {guide && (
+                  <>
                     <GuideDisplay content={guide} />
+                    <div className="mi-row" style={{ marginTop: 22 }}>
+                      <button className="mi-btn on-navy" onClick={handleGuideCopy} type="button">{guideCopied ? 'Copied' : 'Copy'}</button>
+                      <button className="mi-btn on-navy" onClick={handleGuideShare} type="button">Share</button>
+                      <button className="mi-btn on-navy" onClick={() => handleDownloadPdf('manager')} disabled={!!downloadingPdf} type="button">
+                        {downloadingPdf === 'manager' ? 'Preparing…' : "Manager's pack"}
+                      </button>
+                    </div>
+                  </>
+                )}
+                {cadence && (
+                  <div className="mi-cadence">
+                    <p className="mi-label">Suggested feedback cadence</p>
+                    <CadenceDisplay content={cadence} />
                   </div>
                 )}
-              </div>
-
-              {cadence && activeTab === 'feedback' && (
-                <div className="cadence-card">
-                  <div className="card-title">Suggested feedback cadence</div>
-                  <CadenceDisplay content={cadence} />
-                </div>
-              )}
-            </div>
-          )}
-
-        </div>
-      </main>
-
-      <footer className="page-footer">
-        <div className="footer-inner">
-          <p>© 2026 Jim Harvey / <a href="https://themessagebusiness.com" target="_blank" rel="noopener noreferrer">The Message Business</a></p>
-          <div className="suite-links">
-            <a href="/">Feedback Ignite</a>
-            <a href="https://management-ignition.com" target="_blank" rel="noopener noreferrer">Management Ignition</a>
+              </section>
+            )}
           </div>
+
+          {error && <p className="mi-error" role="alert">{error}</p>}
+
+          {canSave && (
+            <NextOnRecord tool="coach" name={shortName} onTeam={onTeam} line="Coaching, on the development point."
+              saveState={saveState} onSave={handleSaveToPerson} handOverState={handOverState} onHandOver={handleTakeToCoaching} action="Take this to coaching" />
+          )}
+          {addedPerson && saveState === 'saved' && <AddedNote person={addedPerson} />}
+
+          <ResultBar note="The note is editable. Adjust it to fit your voice before sharing.">
+            {!guide && (
+              <button className="mi-btn ghost" onClick={() => handleDownloadPdf('manager')} disabled={!!downloadingPdf} type="button">
+                {downloadingPdf === 'manager' ? 'Preparing…' : "Manager's pack"}
+              </button>
+            )}
+          </ResultBar>
         </div>
-      </footer>
-    </div>
+      )}
+
+      <ToolFoot toolName="Feedback Ignite" />
+    </ToolShell>
   )
 }
 
@@ -790,11 +557,11 @@ function GuideDisplay({ content }) {
   }
 
   return (
-    <div className="guide-content">
+    <div className="mi-guide">
       {sections.map((section, i) => (
-        <div key={i} className="guide-section">
-          {section.heading && <div className="guide-heading">{section.heading}</div>}
-          {section.body && <p>{section.body}</p>}
+        <div key={i}>
+          {section.heading && <h4 className="mi-h3">{section.heading}</h4>}
+          {section.body && <p className="mi-text">{section.body}</p>}
         </div>
       ))}
     </div>
@@ -808,13 +575,13 @@ function CadenceDisplay({ content }) {
   while ((match = pillRegex.exec(content)) !== null) pills.push(match[1])
   const prose = content.replace(pillRegex, '').trim()
   return (
-    <div className="cadence-content">
-      {prose && <p>{prose}</p>}
+    <>
+      {prose && <p className="mi-text">{prose}</p>}
       {pills.length > 0 && (
-        <div className="cadence-pills">
-          {pills.map((p, i) => <span key={i} className="cadence-pill">{p}</span>)}
+        <div className="mi-row" style={{ marginTop: 12 }}>
+          {pills.map((p, i) => <span key={i} className="mi-tag">{p}</span>)}
         </div>
       )}
-    </div>
+    </>
   )
 }
